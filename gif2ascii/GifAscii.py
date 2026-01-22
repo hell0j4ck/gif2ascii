@@ -1,12 +1,12 @@
 import random
 import sys
 import time
+import threading
 
 from PIL import Image
 from shutil import get_terminal_size
 
 from gif2ascii.clear import clear
-
 
 class GifAscii:
     
@@ -22,6 +22,9 @@ class GifAscii:
             self.op_height = self.tsize.lines
         self.gif_frame_delay = frame_delay
         self.loop_gif = loop_gif
+        
+        # Added by hell0J4ck
+        self.running = True
 
     def is_gif(self):
         """
@@ -71,14 +74,16 @@ class GifAscii:
             op_buffer += '\n'
         return op_buffer
     
-    def output(self):
+    # Edited by hell0J4ck
+    # Added time parameter to pass on to output_gif function
+    def output(self, time):
         """
             writes the ANSI output to screen
         """
         if not self.is_gif():
             sys.stdout.write(self.get_ansi())
         else:
-            self.output_gif()
+            self.output_gif(time)
     
     def play_gif(self, frames):
         """
@@ -89,15 +94,37 @@ class GifAscii:
             time.sleep(self.gif_frame_delay)
             clear(self.op_width, self.tsize.lines)
     
-    def output_gif(self):
+    # Added by hell0J4ck
+    # Sets the running state to false to stop while loop
+    def stop_loop(self):
+        self.running = False
+    
+    # Added by hell0J4ck
+    # Similar to setTimeout in Javascript.
+    def setTimeout(self,seconds):
+        t = threading.Timer(seconds, self.stop_loop)
+        t.start()
+    
+    # Edited by hell0J4ck
+    # Added time parameter to be passed to setTimeout in function
+    def output_gif(self,time):
+        
+        # Added by hell0J4ck
+        # time is used to set cutoff time for the infinite gif loop
+        self.setTimeout(time)
+        
         """
             start gif animation with or without loop
         """
         frames = self.extract_frames()
         if self.loop_gif:
             try:
-                while True:
+                # Added by hell0J4ck
+                # Changed from while True to while self.running
+                while self.running:
+
                     self.play_gif(frames)
+                    
             except KeyboardInterrupt:
                 pass
         else:
